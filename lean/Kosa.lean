@@ -6,4 +6,8 @@ import Kosa.Proof4
 import Kosa.Proof6
 import Kosa.Proof7
 import Kosa.Xing
+import Kosa.XingCount
+import Kosa.XingYuan
+import Kosa.XingSanTi
+import Kosa.XingGuo
 import Kosa.Check

@@ -59,7 +59,7 @@ class Rule:
     text: str
     formula: tuple
     meta: dict
-    kind: str                  # 生成 / 定義 / 檢驗 / 計 / 列
+    kind: str                  # 生成 / 定義 / 檢驗 / 計 / 列 / 計關係
     head: tuple = ()           # 生成、定義：(關係, 變元, 變元)
     extra: dict = field(default_factory=dict)
 
@@ -199,6 +199,9 @@ class Layer:
                         keys=split_names(mm.group(1)), rel=mm.group(2), dir=mm.group(3),
                         cls=parse_class(mm.group(4), self.lex), n=int(mm.group(5)))))
                     continue
+                if text.startswith("計關係〔"):
+                    self.rules.append(self._parse_count_rel(sid, text, kv))
+                    continue
                 if text.startswith("列〔"):
                     mm = re.match(r"列〔(.+?)〕(\w+)：(.+)：([^：]+)$", text)
                     if not mm:
@@ -217,6 +220,22 @@ class Layer:
                 raise KosaSyntaxError(f"{path.name}:{no}【{sid}】生成條目應寫作「凡 …：條件 ⇒ 關係(x，y)」")
             _, rel, (a, b) = f[2][2]
             self.rules.append(Rule(sid, text, f, kv, "定義" if grp == "定義" else "生成", head=(rel, a, b)))
+
+    def _parse_count_rel(self, sid, text, kv):
+        """「計關係〔R、R……〕x、y：公式：數」：所列關係中，有幾個使「有 x、y：公式 且 R(x，y)」為真。
+        公式中若有「＊」，則不另加 R(x，y)，而把「＊」逐一換成所列之名（如「＊果」「＊世」）。"""
+        m = re.match(r"計關係〔(.+?)〕(.+?)：(.+)：(\d+)$", text)
+        if not m:
+            raise KosaSyntaxError("「計關係」寫法應是「計關係〔關係、關係〕x、y：公式：數」")
+        names, vs, body, n = split_names(m.group(1)), split_names(m.group(2)), m.group(3), int(m.group(4))
+        if len(vs) < 2:
+            raise KosaSyntaxError("「計關係」至少要兩個變元（業 x，法 y）")
+        forms = []
+        for nm in names:
+            src = body.replace("＊", nm) if "＊" in body else f"（{body}）且 {nm}({vs[0]}，{vs[1]})"
+            f, _ = parse_statement(f"有 {'、'.join(vs)}：{src}", self.lex, "法")
+            forms.append((nm, f))
+        return Rule(sid, text, (), kv, "計關係", extra=dict(names=names, forms=forms, n=n))
 
     def rule(self, sid):
         for r in self.rules:
@@ -281,8 +300,8 @@ class Layer:
             dom[v] = [t.idx for t in self.types if all(self.member(ce, t.idx) for ce in ces)]
         rels = [l for l in lits if l[0] == "係"]
         env = dict(env)
-        # 只涉及已綁定變元的條件，先查一次
-        if not all(self.ev(l, env) for l, f in zip(lits, fv) if f and f <= set(env) and not (f & set(vs))):
+        # 不含本次變元的條件（包括閉公式），先查一次
+        if not all(self.ev(l, env) for l, f in zip(lits, fv) if f <= set(env) and not (f & set(vs))):
             return
 
         def cands(v):
@@ -456,6 +475,10 @@ class Layer:
                     got.add(tuple(self.types[j].attrs.get(k, NONE) for k in x["keys"]))
             names = sorted("・".join(v for v in key if v != NONE) for key in got)
             return len(got) == x["n"], f"得 {len(got)}：" + "、".join(names)
+        if r.kind == "計關係":
+            x = r.extra
+            got = [nm for nm, f in x["forms"] if self.truth(f)]
+            return len(got) == x["n"], f"得 {len(got)}：" + ("、".join(got) or "無")
         if r.kind == "列":
             x = r.extra
             v = x["var"]
@@ -472,7 +495,7 @@ class Layer:
         raise ValueError(r.kind)
 
     def checks(self):
-        return [(r, *self.run_check(r)) for r in self.rules if r.kind in ("檢驗", "計", "列")]
+        return [(r, *self.run_check(r)) for r in self.rules if r.kind in ("檢驗", "計", "列", "計關係")]
 
 
 # ───────────── 題庫 ─────────────

@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 from .xing import Layer, NONE, JIE, BU, SHIWU
-from .lang import parse_class
+from .lang import parse_class, free_vars
 
 def g(s):
     return f"«{s}»"
@@ -23,6 +23,8 @@ SHI_ER = [("欲界", "善"), ("欲界", "不善"), ("欲界", "有覆無記"), (
 SHI_ER_N = ["欲界善心", "欲界不善心", "欲界有覆心", "欲界無覆心", "色界善心", "色界有覆心", "色界無覆心",
             "無色界善心", "無色界有覆心", "無色界無覆心", "學心", "無學心"]
 TEN = ["貪", "瞋", "慢", "癡", "疑", "身見", "邊見", "邪見", "見取", "戒禁取"]
+GUO = {"異熟果", "等流果", "士用果", "增上果", "離繫果", "同類因", "遍行因", "異熟因", "心王", "同地",
+       "世後於", "世不前", "世後", "異熟世", "等流世", "士用世", "增上世", "離繫世"}
 FIVE = {"見苦所斷": "見苦", "見集所斷": "見集", "見滅所斷": "見滅", "見道所斷": "見道", "修所斷": "修"}
 
 
@@ -132,16 +134,29 @@ class XingLean:
         if k == "⇔":
             return f"({self.form(f[1])} == {self.form(f[2])})"
         if k in ("有", "凡"):
-            return self.quant(k, [v for v, _ in f[1]], f[2])
+            return self.quant(k, [v for v, _ in f[1]], f[2], free_vars(f))
         raise ValueError(k)
 
-    def quant(self, k, vs, body):
-        if not vs:
-            return self.form(body)
-        v = vs[0]
-        inner = self.quant(k, vs[1:], body)
-        op = "any" if k == "有" else "all"
-        return f"({self.domain(v, body)}.{op} (fun {v} => {inner}))"
+    def quant(self, k, vs, body, bound=frozenset()):
+        """量化公式 → Bool。每個合取支放在它的變元全部綁定的最外一層（「有 x、y：甲(x) 且 乙(y)」→ x 層先篩甲），
+        省去內層的重複計算：Lean 內核不記憶，這一步決定了證明的快慢。「凡」寫成「非有非」。"""
+        if k == "凡":
+            neg = ("且", self.L._lits(body[1]) + [("非", body[2])]) if body[0] == "⇒" else ("非", body)
+            return f"(!{self.quant('有', vs, neg, bound)})"
+        lits = self.L._lits(body)
+        placed = set()
+
+        def level(i, bnd):
+            last = i == len(vs)
+            here = [n for n, l in enumerate(lits) if n not in placed and (last or free_vars(l) <= bnd)]
+            placed.update(here)
+            parts = [self.form(lits[n]) for n in here]
+            if last:
+                return " && ".join(parts) or "true"
+            v = vs[i]
+            q = f"({self.domain(v, body)}.any (fun {v} => {level(i + 1, bnd | {v})}))"
+            return " && ".join(parts + [q])
+        return "(" + level(0, frozenset(bound)) + ")"
 
     # ── 生成 ──
     def build(self):
@@ -218,7 +233,7 @@ class XingLean:
                 _, a, b = r.head
                 body = r.formula[2][1]
                 rest = [v for v in vs if v not in (a, b)]
-                expr = self.quant("有", rest, body)
+                expr = self.quant("有", rest, body, frozenset((a, b)))
                 nm = g(f"{rel}・{k}")
                 names.append(nm)
                 self.out.append(f"/-- 【{r.sid}】{r.title} -/")
@@ -227,6 +242,11 @@ class XingLean:
             self.out.append(f"/-- 關係「{rel}」：{len(clauses)} 條生成條目之並（閉世界）。 -/")
             self.out.append(f"def {g(rel)} (a b : «型») : Bool := " + " || ".join(f"{n} a b" for n in names))
             self.out.append("")
+        for rel in L.local.rels:
+            if rel not in rels_order and not any(rel in o[2] for o in L.orders):
+                self.out.append(f"/-- 關係「{rel}」：沒有生成條目（閉世界：空）。 -/")
+                self.out.append(f"def {g(rel)} (_a _b : «型») : Bool := false")
+                self.out.append("")
         body_rel = self.out
         self.out = []
         # 輔助
@@ -317,6 +337,8 @@ class XingLean:
         for r in L.rules:
             if r.kind != "列":
                 continue
+            if L.rels_in(r.formula) & GUO:
+                continue                          # 因果之型的檢驗，另在 XingGuo.lean
             if "緣緣" in L.rels_in(r.formula):
                 self.deferred.append(r.sid)      # 含緣緣者太貴，改在題目一節用預先算好的緣緣識列證（見 questions）
                 continue
@@ -326,10 +348,49 @@ class XingLean:
             th.append(f"/-- 【{r.sid}】{r.title} -/")
             th.append(f"theorem {g(r.sid)} : «同集» («部集» ({dom}.filter (fun {v} => {expr}))) {bu_list(r.extra['expect'])} = true := by decide +kernel")
             th.append("")
-        # 三題
-        th += self.questions(bu_list)
+        k2 = th.index("/-! ## 二、能緣識頌：由所緣的基本規則推出 -/")
+        th_count, th_yuan = th[:k2], th[k2:]
+        th_q = self.questions(bu_list)
+        th_guo = self.guo()
         defs = ["/-! ## 定義（Bool） -/", ""] + self.defs_out + [""]
-        return "\n".join(H + defs + body_rel + aux + th + ["end Kosa.Xing", ""])
+        base = "\n".join(H + defs + body_rel + aux + ["end Kosa.Xing", ""])
+
+        def part(doc, body):
+            return "\n".join(["-- 本文件由 Kosa 自動生成（kosa/xing_lean.py），請勿手改。", f"-- {doc}", "",
+                              "import Kosa.Xing", "", "namespace Kosa.Xing", ""] + body + ["end Kosa.Xing", ""])
+        return {"Xing.lean": base,
+                "XingCount.lean": part("型層定理之一：頌的數目（十二心生幾、從幾；九十八隨眠）。", th_count),
+                "XingYuan.lean": part("型層定理之二：能緣識頌，由所緣的基本規則推出。", th_yuan),
+                "XingSanTi.lean": part("型層定理之三：十五部心三題（作者 2026-11 所出）。", th_q),
+                "XingGuo.lean": part("型層定理之四：諸業以諸法為何果（《俱舍九題》第一題）。", th_guo)}
+
+    def guo(self):
+        """因果之型：計關係（頌的數目）、檢驗、列。每一個「計關係」寫成一串 Bool 的等式：哪幾果容、哪幾果不容。"""
+        L = self.L
+        th = ["/-! ## 諸業以諸法為何果：頌的數目，由六因、五果的條目推出 -/", ""]
+        for r in L.rules:
+            if r.kind == "計關係":
+                x = r.extra
+                exprs = [self.form(f) for _, f in x["forms"]]
+                vals = ["true" if L.truth(f) else "false" for _, f in x["forms"]]
+                th.append(f"/-- 【{r.sid}】{r.title}：{'、'.join(x['names'])}中，容者 {x['n']}。 -/")
+                th.append(f"theorem {g(r.sid)} :")
+                th.append("    [" + ",\n     ".join(exprs) + "]")
+                th.append(f"    = [{', '.join(vals)}] := by decide +kernel")
+                th.append("")
+            elif r.kind == "檢驗" and L.rels_in(r.formula) & GUO:
+                th.append(f"/-- 【{r.sid}】{r.title} -/")
+                th.append(f"theorem {g(r.sid)} : {self.form(r.formula)} = true := by decide +kernel")
+                th.append("")
+            elif r.kind == "列" and L.rels_in(r.formula) & GUO:
+                v = r.extra["var"]
+                expr = self.form(r.formula)
+                dom = self.domain(v, r.formula if r.formula[0] != "有" else r.formula[2])
+                bl = "[" + ", ".join(f".{g(b.replace('・', ''))}" for b in r.extra["expect"]) + "]"
+                th.append(f"/-- 【{r.sid}】{r.title} -/")
+                th.append(f"theorem {g(r.sid)} : «同集» («部集» ({dom}.filter (fun {v} => {expr}))) {bl} = true := by decide +kernel")
+                th.append("")
+        return th
 
     def questions(self, bu_list):
         L = self.L

@@ -288,9 +288,10 @@ def main(argv):
         (ROOT / "lean" / "Kosa" / "Check.lean").write_text(src, encoding="utf-8")
         print(f"已導出 Check.lean（{len(proved)} 條有 Lean 證明）")
         from .xing_lean import XingLean
-        out = ROOT / "lean" / "Kosa" / "Xing.lean"
-        out.write_text(XingLean().build(), encoding="utf-8")
-        print(f"已導出 {out}（型層）")
+        files = XingLean().build()
+        for name, text in files.items():
+            (ROOT / "lean" / "Kosa" / name).write_text(text, encoding="utf-8")
+        print("已導出型層：" + "、".join(files))
         web_lean()
     else:
         print(__doc__)
