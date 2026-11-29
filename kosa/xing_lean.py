@@ -313,8 +313,12 @@ class XingLean:
             th.append("")
         th.append("/-! ## 二、能緣識頌：由所緣的基本規則推出 -/")
         th.append("")
+        self.deferred = []
         for r in L.rules:
             if r.kind != "列":
+                continue
+            if "緣緣" in L.rels_in(r.formula):
+                self.deferred.append(r.sid)      # 含緣緣者太貴，改在題目一節用預先算好的緣緣識列證（見 questions）
                 continue
             v = r.extra["var"]
             expr = self.form(r.formula)
@@ -360,6 +364,7 @@ class XingLean:
         th.append("/-- 緣緣識列：先算一次（以型的編號列出）。 -/")
         th.append(f"theorem «第二題・緣緣識列» : «緣緣識列» = «取列» {yy} := by decide +kernel")
         th.append("")
+        th.append("/-- 【型・驗婆沙二】亦即此條：後四順上分結，緣緣識欲界三部、色無色四部。 -/")
         th.append(f"theorem «第二題・緣緣識» : «同集» («部集» «緣緣識列») {bu_list(self._bus(yy))} = true := by")
         th.append("  rw [«第二題・緣緣識列»]; decide +kernel")
         th.append("")
@@ -388,6 +393,20 @@ class XingLean:
         th.append("def «勝處緣緣識列» : List «型» := «心域».filter (fun y => «第三勝處群».any (fun z => «緣緣» y z))")
         sc = self._list(lambda i: any((i, z) in L.R["緣緣"] for z in self._idx("第三勝處")))
         th.append(f"theorem «第三題・緣緣識列» : «勝處緣緣識列» = «取列» {sc} := by decide +kernel")
+        th.append("")
+        th.append("/-- 【型・驗婆沙四】其緣緣識：十六識中十識。 -/")
+        th.append(f"theorem «型・驗婆沙四» : «同集» («部集» «勝處緣緣識列») {bu_list(self._bus(sc))} = true := by")
+        th.append("  rw [«第三題・緣緣識列»]; decide +kernel")
+        th.append("")
+        inc = sorted({L.bu(t.idx) for t in L.types if t.group == "隨眠" and any((t.idx, y) in L.R["隨增"] for y in sc)} - {None},
+                     key=lambda b: (SHIWU + ["無漏"]).index(b))
+        th.append("/-- 【型・驗婆沙五】緣緣識，欲界三部、色界四部、無色界二部及遍行隨眠隨增。 -/")
+        th.append(f"theorem «型・驗婆沙五» : «同集» («部集» («隨眠群».filter (fun x => «勝處緣緣識列».any (fun y => «隨增» x y)))) {bu_list(inc)} = true := by")
+        th.append("  rw [«第三題・緣緣識列»]; decide +kernel")
+        th.append("")
+        th.append("/-- 【型・驗婆沙六】無色界見苦、見集所斷，唯遍行隨增。 -/")
+        th.append("theorem «型・驗婆沙六» : («隨眠群».filter (fun x => «勝處緣緣識列».any (fun y => «隨增» x y) && x.«界» == some .«無色界» && (x.«見諦» == some .«見苦所斷» || x.«見諦» == some .«見集所斷»))).all (fun x => x.«隨眠所緣» == some .«遍行類») = true := by")
+        th.append("  rw [«第三題・緣緣識列»]; decide +kernel")
         th.append("")
         th.append("def «隨增者» (l : List «型») (d : Option Kosa.Lib.«繫不繫值») : List («五部值» × «十隨眠值») :=")
         th.append("  ((«隨眠群».filter (fun x => «無尋無伺隨眠» x && x.«繫不繫» == d && l.any (fun y => «隨增» x y))).filterMap «隨眠鍵»).eraseDups")
