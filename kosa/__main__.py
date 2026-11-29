@@ -7,6 +7,7 @@
   報告                         生成 報告/index.html
   案例                         生成案例頁「三道題」（報告/three-questions.html，本機預覽版）
   型                           型層：生成型的世界，跑檢驗條目與型層題庫（十二心無間、能緣識、隨增、五果……）
+  型判定 〈公式〉               在型層判定一條公式（容／不容、成立／不成立，附見證、所用條目與頌）；也可寫「計關係〔…〕…」「列〔十五部〕x：…」
   萬字 〔全〕                   《俱舍萬字》的覆蓋：每節幾段有著落；名目中各名的地位（「全」另列各名與尚無著落的段）
   lean                         重新導出 lean/Kosa/Lib.lean（法）、LibP.lean（有情）、Module1.lean、Check.lean 與網頁版
   檢驗 〈模組〉 〈命題〉 〈前提…〉   （舊模組一、二、三）這些前提是否蘊涵該命題
@@ -208,6 +209,11 @@ def main(argv):
         print("型層全部通過。" if not bad else f"型層 {bad} 處不通過。")
         if bad:
             sys.exit(1)
+    elif cmd == "型判定":
+        from .xing import Layer
+        if len(argv) < 2:
+            sys.exit("用法：python3 -m kosa 型判定 \"有 x、y：業(x) 且 善(x) 且 不善(y) 且 等流果(x，y)\"")
+        print(Layer().query(" ".join(argv[1:])))
     elif cmd == "萬字":
         from .mingmu import report
         text, _ = report(full=len(argv) > 1 and argv[1] in ("全", "--全", "all"))

@@ -974,6 +974,12 @@ def lean_axioms():
 
 
 def build(out: Path):
+    """生成網站：報告/ 目錄下的多個頁面（見 kosa/site.py）。舊的單頁報告由 build_single 生成。"""
+    from .site import build_site
+    return build_site(out.parent)
+
+
+def build_single(out: Path):
     import time
     from .demos import module_four, module_five, module_six, verses, load_library
     from .structure import analyze
