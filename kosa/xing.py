@@ -187,6 +187,12 @@ class Layer:
             try:
                 if text.startswith("計〔"):
                     mm = re.match(r"計〔(.+?)〕(\S+?)\s*(自|至)\s*(\S+?)：(\d+)$", text)
+                    m0 = re.match(r"計〔(.+?)〕(\S+?)：(\d+)$", text)
+                    if not mm and m0:
+                        self.rules.append(Rule(sid, text, (), kv, "計", extra=dict(
+                            keys=split_names(m0.group(1)), rel=None, dir=None,
+                            cls=parse_class(m0.group(2), self.lex), n=int(m0.group(3)))))
+                        continue
                     if not mm:
                         raise KosaSyntaxError("「計」寫法應是「計〔門、門〕關係 自（或至）類：數」")
                     self.rules.append(Rule(sid, text, (), kv, "計", extra=dict(
@@ -440,6 +446,10 @@ class Layer:
             x = r.extra
             src = [t.idx for t in self.types if self.member(x["cls"], t.idx)]
             got = set()
+            if x["rel"] is None:
+                for i in src:
+                    got.add(tuple(self.types[i].attrs.get(k, NONE) for k in x["keys"]))
+                src = []
             for i in src:
                 nb = self.fwd[x["rel"]].get(i, set()) if x["dir"] == "自" else self.rev[x["rel"]].get(i, set())
                 for j in nb:

@@ -296,6 +296,12 @@ class XingLean:
             ce = x["cls"]
             if ce[0] == "名":
                 cname = ce[1]
+            if x["rel"] is None:
+                key = "(" + ", ".join(f"t.{g(k)}" for k in x["keys"]) + ")"
+                th.append(f"/-- 【{r.sid}】{r.text} -/")
+                th.append(f"theorem {g(r.sid)} : ((«全型».filter (fun t => {self.cls(ce, 't')})).map (fun t => {key})).eraseDups.length = {x['n']} := by decide +kernel")
+                th.append("")
+                continue
             self.need_def(cname)
             if x["dir"] == "自":
                 sel = f"({jie_all}.filter (fun w => {jie_all}.any (fun u => {g(cname)} u && «等無間生» u w)))"

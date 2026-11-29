@@ -941,6 +941,30 @@ theorem «型・計二十三» : (((«界層有漏心群» ++ «無漏心群»).
 /-- 【型・計二十四】計〔界、性、學無學〕等無間生 至 無學心：5 -/
 theorem «型・計二十四» : (((«界層有漏心群» ++ «無漏心群»).filter (fun u => («界層有漏心群» ++ «無漏心群»).any (fun w => «無學心» w && «等無間生» u w))).filterMap «十二心之»).eraseDups.length = 5 := by decide +kernel
 
+/-- 【型・計九十八一】計〔界、斷非斷、見諦、心所自性、見種〕惑・欲界・見苦所斷：10 -/
+theorem «型・計九十八一» : ((«全型».filter (fun t => ((«惑» t) && (t.«界» == some .«欲界») && (t.«見諦» == some .«見苦所斷»)))).map (fun t => (t.«界», t.«斷非斷», t.«見諦», t.«心所自性», t.«見種»))).eraseDups.length = 10 := by decide +kernel
+
+/-- 【型・計九十八二】計〔界、斷非斷、見諦、心所自性、見種〕惑・欲界・見集所斷：7 -/
+theorem «型・計九十八二» : ((«全型».filter (fun t => ((«惑» t) && (t.«界» == some .«欲界») && (t.«見諦» == some .«見集所斷»)))).map (fun t => (t.«界», t.«斷非斷», t.«見諦», t.«心所自性», t.«見種»))).eraseDups.length = 7 := by decide +kernel
+
+/-- 【型・計九十八三】計〔界、斷非斷、見諦、心所自性、見種〕惑・欲界・見滅所斷：7 -/
+theorem «型・計九十八三» : ((«全型».filter (fun t => ((«惑» t) && (t.«界» == some .«欲界») && (t.«見諦» == some .«見滅所斷»)))).map (fun t => (t.«界», t.«斷非斷», t.«見諦», t.«心所自性», t.«見種»))).eraseDups.length = 7 := by decide +kernel
+
+/-- 【型・計九十八四】計〔界、斷非斷、見諦、心所自性、見種〕惑・欲界・見道所斷：8 -/
+theorem «型・計九十八四» : ((«全型».filter (fun t => ((«惑» t) && (t.«界» == some .«欲界») && (t.«見諦» == some .«見道所斷»)))).map (fun t => (t.«界», t.«斷非斷», t.«見諦», t.«心所自性», t.«見種»))).eraseDups.length = 8 := by decide +kernel
+
+/-- 【型・計九十八五】計〔界、斷非斷、見諦、心所自性、見種〕惑・欲界・修所斷：4 -/
+theorem «型・計九十八五» : ((«全型».filter (fun t => ((«惑» t) && (t.«界» == some .«欲界») && (t.«斷非斷» == some .«修所斷»)))).map (fun t => (t.«界», t.«斷非斷», t.«見諦», t.«心所自性», t.«見種»))).eraseDups.length = 4 := by decide +kernel
+
+/-- 【型・計九十八六】計〔界、斷非斷、見諦、心所自性、見種〕惑・色界：31 -/
+theorem «型・計九十八六» : ((«全型».filter (fun t => ((«惑» t) && (t.«界» == some .«色界»)))).map (fun t => (t.«界», t.«斷非斷», t.«見諦», t.«心所自性», t.«見種»))).eraseDups.length = 31 := by decide +kernel
+
+/-- 【型・計九十八七】計〔界、斷非斷、見諦、心所自性、見種〕惑・無色界：31 -/
+theorem «型・計九十八七» : ((«全型».filter (fun t => ((«惑» t) && (t.«界» == some .«無色界»)))).map (fun t => (t.«界», t.«斷非斷», t.«見諦», t.«心所自性», t.«見種»))).eraseDups.length = 31 := by decide +kernel
+
+/-- 【型・計九十八八】計〔界、斷非斷、見諦、心所自性、見種〕惑：98 -/
+theorem «型・計九十八八» : ((«全型».filter (fun t => («惑» t))).map (fun t => (t.«界», t.«斷非斷», t.«見諦», t.«心所自性», t.«見種»))).eraseDups.length = 98 := by decide +kernel
+
 /-! ## 二、能緣識頌：由所緣的基本規則推出 -/
 
 /-- 【型・驗能緣一】欲界見苦、集、修所斷法，自界三色一，無漏識所行 -/
