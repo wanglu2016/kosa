@@ -24,6 +24,7 @@ SHI_ER_N = ["欲界善心", "欲界不善心", "欲界有覆心", "欲界無覆�
             "無色界善心", "無色界有覆心", "無色界無覆心", "學心", "無學心"]
 TEN = ["貪", "瞋", "慢", "癡", "疑", "身見", "邊見", "邪見", "見取", "戒禁取"]
 GUO = {"異熟果", "等流果", "士用果", "增上果", "離繫果", "同類因", "遍行因", "異熟因", "心王", "同地",
+       "能作因", "俱有因", "相應因", "因緣", "等無間緣", "增上緣", "俱生士用", "無間士用", "不生士用",
        "世後於", "世不前", "世後", "異熟世", "等流世", "士用世", "增上世", "離繫世"}
 FIVE = {"見苦所斷": "見苦", "見集所斷": "見集", "見滅所斷": "見滅", "見道所斷": "見道", "修所斷": "修"}
 
@@ -102,16 +103,57 @@ class XingLean:
             self.defs_done.append(n)
             self.defs_out.append(f"def {g(n)} (t : {g('型')}) : Bool := {body}")
 
-    def domain(self, v, body):
+    def _groups_of(self, ces):
+        """有成員合於全部 ces 的型群。"""
+        return {name for name in self.groups
+                if any(all(self.L.member(ce, t.idx) for ce in ces) for t in self.L.types if t.group == name)}
+
+    def param_groups(self, rel, pos, _stack=()):
+        """關係 rel 第 pos 項（0 或 1）可能落在哪些型群：由各生成條目的寫法靜態算出（不依 Python 算得的外延）。
+        一條條目中，該變元的一元類條件、它所在的其他關係，都限制它；各條目之並即是。"""
+        key = (rel, pos)
+        if not hasattr(self, "_pg"):
+            self._pg = {}
+        if key in self._pg:
+            return self._pg[key]
+        everything = set(self.groups)
+        if key in _stack:
+            return everything
+        L = self.L
+        for dim, seq, rels in L.orders:
+            if rel in rels:
+                out = {t.group for t in L.types if t.attrs.get(dim) in seq}
+                self._pg[key] = out
+                return out
+        clauses = [r for r in L.rules if r.kind in ("生成", "定義") and r.head and r.head[0] == rel]
+        out = set()
+        for r in clauses:
+            var = r.head[1 + pos]
+            out |= self.var_groups(var, r.formula[2][1], _stack + (key,))
+        self._pg[key] = out
+        return out
+
+    def var_groups(self, v, body, _stack=()):
         lits = self.L._lits(body)
         ces = [l[1] for l in lits if l[0] == "屬" and l[2] == v]
-        if not ces:
+        grs = self._groups_of(ces) if ces else set(self.groups)
+        for l in lits:
+            if l[0] == "係":
+                a, b = l[2]
+                if a == v:
+                    grs &= self.param_groups(l[1], 0, _stack)
+                if b == v:
+                    grs &= self.param_groups(l[1], 1, _stack)
+        return grs
+
+    def domain(self, v, body):
+        """變元 v 的取值範圍：合於它的一元類條件、且能作它所在關係之該項的型群（按型群原來的次序）。"""
+        grs = self.var_groups(v, body)
+        if grs == set(self.groups):
             return g("全型")
-        grs = [name for name in self.groups
-               if any(all(self.L.member(ce, t.idx) for ce in ces) for t in self.L.types if t.group == name)]
         if not grs:
             return "([] : List «型»)"
-        return "(" + " ++ ".join(g(f"{x}群") for x in grs) + ")"
+        return "(" + " ++ ".join(g(f"{x}群") for x in self.groups if x in grs) + ")"
 
     def form(self, f):
         k = f[0]

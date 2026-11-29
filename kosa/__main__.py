@@ -6,7 +6,8 @@
   判定 〈命題〉                 用命題庫判定一條命題：證成／證否／未決，附理由。論域（法、有情）由句中的詞推出
   報告                         生成 報告/index.html
   案例                         生成案例頁「三道題」（報告/three-questions.html，本機預覽版）
-  型                           型層：生成型的世界，跑檢驗條目與型層題庫（十二心無間、能緣識、隨增……）
+  型                           型層：生成型的世界，跑檢驗條目與型層題庫（十二心無間、能緣識、隨增、五果……）
+  萬字 〔全〕                   《俱舍萬字》的覆蓋：每節幾段有著落；名目中各名的地位（「全」另列各名與尚無著落的段）
   lean                         重新導出 lean/Kosa/Lib.lean（法）、LibP.lean（有情）、Module1.lean、Check.lean 與網頁版
   檢驗 〈模組〉 〈命題〉 〈前提…〉   （舊模組一、二、三）這些前提是否蘊涵該命題
   相容 〈模組〉 〈命題…〉          （舊模組一、二、三）這些命題是否相容；不相容則列出極小衝突集
@@ -197,6 +198,8 @@ def main(argv):
                     bad += 1
                     print(f"✗【{x.sid}】判定為「{x.verdict}」，書中為「{x.expected}」")
         bad += run_xing(v)
+        from .mingmu import check as mingmu_check
+        bad += mingmu_check()
         print("全部通過。" if not bad else f"{bad} 處不通過。")
         if bad:
             sys.exit(1)
@@ -205,6 +208,10 @@ def main(argv):
         print("型層全部通過。" if not bad else f"型層 {bad} 處不通過。")
         if bad:
             sys.exit(1)
+    elif cmd == "萬字":
+        from .mingmu import report
+        text, _ = report(full=len(argv) > 1 and argv[1] in ("全", "--全", "all"))
+        print(text)
     elif cmd == "結構":
         from .structure import analyze
         lib = load_library()
