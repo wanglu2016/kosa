@@ -8,6 +8,8 @@
 
 **給初次接觸的讀者：** 先讀 [使用说明.txt](使用说明.txt)，它從零講起，不需要任何形式化驗證、Lean 或編程的背景。
 
+**查論文原文：** [CBETA 毘曇部類書目與全文](語料/毘曇部類/)收錄 39 部，含《俱舍論》長行、《大毘婆沙論》《順正理論》及注疏，可離線按頁欄行或跨行引文查找。
+
 ![報告首頁](docs/screenshot-top.png)
 
 ## 現在有甚麼（v0.6）
@@ -57,6 +59,7 @@
 | 內容 | 來源 | 許可 |
 | --- | --- | --- |
 | 命題、題庫、精確化對照、模組三的陳述 | 王路《俱舍九題》《俱舍萬字》〈怎樣推導出一個毘曇命題？〉 | 版權歸作者 |
+| [毘曇部類全文、校勘本及圖版](語料/毘曇部類/) | CBETA 2026.R2、CBReader 圖檔 | CC BY-NC-SA 4.0，見隨附的版權宣告 |
 | 《阿毘達磨俱舍論本頌》（`語料/俱舍論頌.json`） | CBETA 電子佛典 T29, no. 1560 | CBETA：非商業使用 |
 | 概念表（`本體/概念表.tsv`） | [wanglu2016/abhidharma](https://github.com/wanglu2016/abhidharma) | 版權歸作者 |
 | Noto Serif TC（`tools/fonts/`，報告按用字裁剪） | [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk) | SIL OFL 1.1，見 `tools/fonts/OFL-NotoSerifTC.txt` |
@@ -71,7 +74,7 @@
 .claude/skills/kosa-formalize/   形式化工作手冊（skill）
 模組/          一_有覆無記色/  二_九十八隨眠/  三_眾賢之矛盾/  四_前提體系/（命題.kosa、精確化對照.tsv）
                五_阿羅漢最後心/  六_阿那含成就初靜慮/
-語料/          俱舍論頌.json（CBETA T1560），用於逐字核對頌文引用
+語料/          俱舍論頌.json（CBETA T1560），用於逐字核對頌文引用；毘曇部類/ 收 39 部原典與注疏
 kosa/          引擎（Python）：語法、求解、推導檢驗、判定、施設與推出、Lean 導出、報告
 lean/          Lean 4 項目：Kosa/Lib.lean、LibP.lean、Module1.lean、Check.lean（自動生成）  Proof*.lean（證明）  網頁版/（單文件版）
 tools/         字體源文件、網站圖標與預覽圖
