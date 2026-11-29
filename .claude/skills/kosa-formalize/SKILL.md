@@ -12,6 +12,7 @@ description: 在 Kosa（wanglu2016/kosa，說一切有部阿毘達磨形式化�
 
 1. 取倉庫：add_repo（owner `wanglu2016`，repo `kosa`，access `push`），照工具的提示 clone 並 register_repo_root。
    《俱舍萬字》原文已在倉庫 `語料/俱舍萬字.json`（簡體；正本在 `wanglu2016/abhidharma` 的 `src/wanzi.json`）。
+   **論書原文已全在倉庫**：`語料/毘曇部類/` 收 CBETA 毘曇部類 39 部（《俱舍》長行、《婆沙》《正理》《顯宗》《品類足》《發智》、普光《記》、法寶《疏》……），每行行首是頁欄行（如 `T29n1558_p0091b19`）。查引文：`python3 語料/毘曇部類/查引文.py --經號 T1558 '引文'`（忽略標點換行）。引長行時，出處欄寫論名、卷數與頁欄行；不要再靠 WebSearch 片段或記憶。說明見 `語料/毘曇部類/README.md`。
    《俱舍九題》在 `wanglu2016/abhidharma` 的 `books/俱舍九題電子書.pdf`：要讀時 add_repo（access `read`）clone 它，`pip install --break-system-packages pymupdf`，用 `fitz` 逐頁取文字（pdftotext 對這本書的字型會失敗並吐大量錯誤，別用）。書頁碼 = PDF 頁序 + 2 左右，以頁首印的頁碼為準。讀書很耗上下文：一題一題取，只取要做的那題。
 2. 讀倉庫中的 `.claude/skills/kosa-formalize/` 全部文件（這份 SKILL 的正本與 `references/`）。賬戶裡的這份只有 SKILL.md，參考文件以倉庫為準。
 3. `pip install --break-system-packages clingo fonttools brotli lzstring`，跑一遍 `python3 -m kosa 驗證`，確認起點是綠的。
