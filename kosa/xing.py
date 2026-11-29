@@ -69,10 +69,12 @@ class Rule:
 
 
 class Layer:
-    def __init__(self, root: Path = ROOT, without=()):
-        """without：要拿掉的條目編號（生成條目），或「型名：除的那一行」（型的排除規則）。用於消融。"""
+    def __init__(self, root: Path = ROOT, without=(), only=None):
+        """without：要拿掉的條目編號（生成條目），或「型名：除的那一行」（型的排除規則）。用於消融。
+        only：只建這些關係（及其所依的關係）；None 為全部。消融時用來省時間。"""
         self.root = root
         self.without = set(without)
+        self.only = set(only) if only is not None else None
         onto = Ontology.load(root / "本體")
         loc = Ontology.load(root / "型")
         for k in ("dims", "defs", "def_notes", "rels", "aliases"):
@@ -237,6 +239,70 @@ class Layer:
             forms.append((nm, f))
         return Rule(sid, text, (), kv, "計關係", extra=dict(names=names, forms=forms, n=n))
 
+    def query(self, text):
+        """命令行「型判定」：一條公式、「計關係〔…〕」或「列〔十五部〕…」，在型的世界中求值，回傳說明文字。
+        計關係、列可以不寫末尾的「：數」「：部、部…」，只看求得的結果。"""
+        text = text.strip()
+        lines = []
+        if text.startswith(("計關係〔", "列〔", "計〔")):
+            probe = text
+            if text.startswith("計關係〔") and not re.search(r"：\d+$", text):
+                probe = text + "：0"
+            if text.startswith("列〔"):
+                tail = split_names(text.rsplit("：", 1)[-1])
+                if not tail or not all(b in SHIWU + ["無漏"] for b in tail):
+                    probe = text + "：—"
+            if text.startswith("計〔") and not re.search(r"：\d+$", text):
+                probe = text + "：0"
+            if probe.startswith("計關係〔"):
+                r = self._parse_count_rel("問", probe, {})
+            elif probe.startswith("列〔"):
+                mm = re.match(r"列〔(.+?)〕(\w+)：(.+)：([^：]+)$", probe)
+                f, _ = parse_statement(mm.group(3), self.lex, "法")
+                r = Rule("問", probe, f, {}, "列", extra=dict(var=mm.group(2), expect=split_names(mm.group(4))))
+            else:
+                mm = re.match(r"計〔(.+?)〕(\S+?)\s*(自|至)\s*(\S+?)：(\d+)$", probe)
+                m0 = re.match(r"計〔(.+?)〕(\S+?)：(\d+)$", probe)
+                if mm:
+                    r = Rule("問", probe, (), {}, "計", extra=dict(keys=split_names(mm.group(1)), rel=mm.group(2), dir=mm.group(3),
+                                                                cls=parse_class(mm.group(4), self.lex), n=int(mm.group(5))))
+                else:
+                    r = Rule("問", probe, (), {}, "計", extra=dict(keys=split_names(m0.group(1)), rel=None, dir=None,
+                                                                cls=parse_class(m0.group(2), self.lex), n=int(m0.group(3))))
+            ok, note = self.run_check(r)
+            lines.append(note)
+            if probe != text:
+                return "\n".join(lines)
+            lines.append("與所寫之數相合。" if ok else "與所寫之數不合。")
+            return "\n".join(lines)
+        f, _ = parse_statement(text, self.lex, "法")
+        val = self.truth(f)
+        if f[0] == "有":
+            if val:
+                env = self.witness(f)
+                lines.append("容（有）。一個見證：")
+                for v, i in env.items():
+                    lines.append(f"  {v}＝{self.types[i].label}")
+                sup = self.support(f, env)
+                if sup:
+                    lines.append("所用的生成條目：")
+                    for sid in sup:
+                        r = self.rule(sid)
+                        v = r.meta.get("頌", "")
+                        lines.append(f"  【{sid}】{r.title}" + (f"　頌「{v}」" if v else ""))
+            else:
+                rels = sorted(self.rels_in(f))
+                lines.append("不容（無）。" + ("閉世界：所涉關係 " + "、".join(rels) + " 的生成條目都沒有給出這樣的型。" if rels else "沒有合於這些條件的型。"))
+        elif f[0] == "凡":
+            if val:
+                lines.append("成立：型的世界中沒有反例。")
+            else:
+                cx = self.counterexample(f)
+                lines.append("不成立。反例：" + "，".join(f"{v}＝{self.types[i].label}" for v, i in cx.items()))
+        else:
+            lines.append("真。" if val else "假。")
+        return "\n".join(lines)
+
     def rule(self, sid):
         for r in self.rules:
             if r.sid == sid:
@@ -272,6 +338,9 @@ class Layer:
                     if nxt and pj == pi - 1:
                         self._add(nxt, i, j, ("序", {}))
         gens = [r for r in self.rules if r.kind in ("生成", "定義") and r.sid not in self.without]
+        if self.only is not None:
+            keep = set(self.closure_rules(self.only))
+            gens = [r for r in gens if r.sid in keep]
         changed = True
         while changed:
             changed = False

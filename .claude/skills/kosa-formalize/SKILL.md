@@ -83,6 +83,7 @@ python3 -m kosa 題庫
 python3 -m kosa lean        # 重新導出 Lean 定義與 Check.lean（改了命題文字後必跑）
 python3 -m kosa 報告        # 10 分鐘以上：用 Bash 的 run_in_background 跑，等它結束（不要用 & 或 nohup）
 python3 -m kosa 型          # 型層：檢驗條目＋型層題庫（約 30 秒）
+python3 -m kosa 型判定 "公式"  # 型層問一道題（容／不容、成立與否，附見證、所用規則與頌）；也可寫「計關係〔…〕…」「列〔十五部〕x：…」
 python3 -m kosa 萬字 〔全〕  # 《俱舍萬字》覆蓋：每節幾段有著落、名目中各名的地位（「全」另列各名與尚無著落的段）
 python3 -m kosa 案例        # 只生成案例頁 報告/three-questions.html（本機預覽，約半分鐘）
 ```
@@ -113,6 +114,13 @@ python3 -m kosa 案例        # 只生成案例頁 報告/three-questions.html�
 - 新證明開一個新文件 `lean/Kosa/ProofN.lean`（`import Kosa.Proof4` 可用其中的小引理），在 `lean/Kosa.lean` 加 import；`python3 -m kosa lean` 會把它收進 Check.lean。
 - 好用的寫法（Proof7 一次通過）：先證「某門有值則是某類法」一類小引理（`by_cases` ＋ `O.«適用_X»`）；把一個類的成員歸結為各門的值（如「諸律儀之體」給出法類、色自性、心所自性、六識四個值），再對假設 `simp only [定義名] at h` 展開、`rcases` 分情況，每種情況用 `first | (rw [h1] at h; cases h) | …` 收掉。兩個不同的門值相等，`cases` 直接收掉；`≠ .«—»` 用 `by rw [h]; decide`。
 - 分支上 CI 只跑檢驗與 Lean（約 3 分鐘）；看結果：`gh run list -R wanglu2016/kosa --branch 分支名`，日誌中應有 `Built Kosa.ProofN` 與 `Built Kosa.Check`。
+
+## 六之二、網站（v0.9）
+
+- `python3 -m kosa 報告` 生成 `報告/` 下的多個頁面（`kosa/site.py`）：首頁（離最終目標多遠：表達、判定、壓縮三欄，九題進度）、使用指南（渲染倉庫根目錄的 `使用指南.md`）、題庫、型層、命題庫、概念、證明、案例（渲染 `案例/` 下的 md）、壓縮、路線圖（渲染本 skill 的 `references/待辦.md`）、附錄。各頁內容從庫中當場算出；改了庫，網站自動跟著變。
+- 每輪要手動更新的只有三處：`案例/九題進度.tsv`（首頁的九題進度表）、`kosa/__init__.py` 的 `VERSION`、`kosa/site.py` 首頁「最近的版本」一段。新的案例 md 要在 `site.py` 的 `build_site` 與 `cases_page` 各加一行。
+- 壓縮報告的資料 `案例/壓縮/消融.json` 由 `python3 scripts/compression.py` 算（約十分鐘），不在 CI 中跑；型層規則大改之後重算。消融時用 `Layer(only=關係集)` 只建要用的關係，快五倍以上。
+- 使用指南裡的例子都是真實輸出；改了引擎或規則，例子的輸出若變了，要同步改 `使用指南.md`。
 
 ## 七、Git 與發佈
 
