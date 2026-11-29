@@ -6,6 +6,7 @@
   判定 〈命題〉                 用命題庫判定一條命題：證成／證否／未決，附理由。論域（法、有情）由句中的詞推出
   報告                         生成 報告/index.html
   案例                         生成案例頁「三道題」（報告/three-questions.html，本機預覽版）
+  型                           型層：生成型的世界，跑檢驗條目與型層題庫（十二心無間、能緣識、隨增……）
   lean                         重新導出 lean/Kosa/Lib.lean（法）、LibP.lean（有情）、Module1.lean、Check.lean 與網頁版
   檢驗 〈模組〉 〈命題〉 〈前提…〉   （舊模組一、二、三）這些前提是否蘊涵該命題
   相容 〈模組〉 〈命題…〉          （舊模組一、二、三）這些命題是否相容；不相容則列出極小衝突集
@@ -70,6 +71,37 @@ def web_lean():
             fn = LINKS.get(name, f"連結・{name}.txt")
             (web / fn).write_text(link + "\n", encoding="utf-8")
     print(f"已生成網頁版單文件 {web}" + ("" if lz else "（未安裝 lzstring，未生成鏈接）"))
+
+
+def run_xing(v, verbose=False):
+    """型層：頌文核對、檢驗條目、型層題庫。回傳不通過之數。"""
+    from collections import Counter
+    from .xing import Layer, run_type_bank, type_banks
+    bad = 0
+    L = Layer()
+    quotes = v.check_ontology(L.local)
+    for r in L.rules:
+        for field in ("頌", "相關頌"):
+            for q in [x.strip() for x in r.meta.get(field, "").replace(";", "；").split("；") if x.strip()]:
+                quotes.append((r.sid, field, q, v.find(q)))
+    for sid, field, quote, hits in quotes:
+        if not hits:
+            bad += 1
+            print(f"✗ 型層【{sid}】頌「{quote}」未在 CBETA 找到")
+    print(f"── 型層：{len(L.types)} 個型（" + "、".join(f"{k} {g['count']}" for k, g in L.groups.items()) + "）")
+    for r, ok, note in L.checks():
+        bad += 0 if ok else 1
+        if verbose or not ok:
+            print(f"{'✓' if ok else '✗'}【{r.sid}】{r.title}" + ("" if ok else f"　{note}"))
+    for p in type_banks():
+        title, _, cells = run_type_bank(p, L)
+        c = Counter(x.match for x in cells)
+        print(f"── 題庫 {title}（型層）：一致 {c['一致']}、相違 {c['相違']}")
+        for x in cells:
+            if x.match == "相違":
+                bad += 1
+                print(f"✗【{x.sid}】型層算得「{'有' if x.value else '無'}」，答案為「{x.expected}」")
+    return bad
 
 
 def main(argv):
@@ -164,7 +196,13 @@ def main(argv):
                 if x.match == "相違":
                     bad += 1
                     print(f"✗【{x.sid}】判定為「{x.verdict}」，書中為「{x.expected}」")
+        bad += run_xing(v)
         print("全部通過。" if not bad else f"{bad} 處不通過。")
+        if bad:
+            sys.exit(1)
+    elif cmd == "型":
+        bad = run_xing(verses(), verbose=True)
+        print("型層全部通過。" if not bad else f"型層 {bad} 處不通過。")
         if bad:
             sys.exit(1)
     elif cmd == "結構":
@@ -196,6 +234,16 @@ def main(argv):
                     if x.match != "一致":
                         bad += x.match == "相違"
                         print(f"    {'✗' if x.match == '相違' else '？'}【{x.sid}】判定為「{x.verdict}」，書中為「{x.expected}」")
+        from .xing import Layer, run_type_bank, type_banks
+        L = Layer() if type_banks() else None
+        for p in type_banks():
+            title, _, cells = run_type_bank(p, L)
+            c = Counter(x.match for x in cells)
+            print(f"── {title}（型層）：一致 {c['一致']}、相違 {c['相違']}")
+            for x in cells:
+                if x.match == "相違":
+                    bad += 1
+                    print(f"    ✗【{x.sid}】型層算得「{'有' if x.value else '無'}」，答案為「{x.expected}」")
         print("沒有相違。" if not bad else f"{bad} 個原子問題與書相違。")
         if bad:
             sys.exit(1)
@@ -239,6 +287,10 @@ def main(argv):
         src, proved = check_file(lib, ROOT / "lean" / "Kosa", "Kosa.Lib")
         (ROOT / "lean" / "Kosa" / "Check.lean").write_text(src, encoding="utf-8")
         print(f"已導出 Check.lean（{len(proved)} 條有 Lean 證明）")
+        from .xing_lean import XingLean
+        out = ROOT / "lean" / "Kosa" / "Xing.lean"
+        out.write_text(XingLean().build(), encoding="utf-8")
+        print(f"已導出 {out}（型層）")
         web_lean()
     else:
         print(__doc__)
