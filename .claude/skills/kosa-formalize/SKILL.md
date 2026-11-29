@@ -11,7 +11,8 @@ description: 在 Kosa（wanglu2016/kosa，說一切有部阿毘達磨形式化�
 ## 零、開工
 
 1. 取倉庫：add_repo（owner `wanglu2016`，repo `kosa`，access `push`），照工具的提示 clone 並 register_repo_root。
-   《俱舍萬字》原文在 `wanglu2016/abhidharma` 的 `src/wanzi.json`（只讀即可）。
+   《俱舍萬字》原文已在倉庫 `語料/俱舍萬字.json`（簡體；正本在 `wanglu2016/abhidharma` 的 `src/wanzi.json`）。
+   《俱舍九題》在 `wanglu2016/abhidharma` 的 `books/俱舍九題電子書.pdf`：要讀時 add_repo（access `read`）clone 它，`pip install --break-system-packages pymupdf`，用 `fitz` 逐頁取文字（pdftotext 對這本書的字型會失敗並吐大量錯誤，別用）。書頁碼 = PDF 頁序 + 2 左右，以頁首印的頁碼為準。讀書很耗上下文：一題一題取，只取要做的那題。
 2. 讀倉庫中的 `.claude/skills/kosa-formalize/` 全部文件（這份 SKILL 的正本與 `references/`）。賬戶裡的這份只有 SKILL.md，參考文件以倉庫為準。
 3. `pip install --break-system-packages clingo fonttools brotli lzstring`，跑一遍 `python3 -m kosa 驗證`，確認起點是綠的。
 4. 看 `references/待辦.md` 的「下一輪從這裡接著做」。
@@ -80,7 +81,8 @@ python3 -m kosa 判定 "有 x：貪(x) 且 善(x)"   # 證成／證否／未決
 python3 -m kosa 題庫
 python3 -m kosa lean        # 重新導出 Lean 定義與 Check.lean（改了命題文字後必跑）
 python3 -m kosa 報告        # 10 分鐘以上：用 Bash 的 run_in_background 跑，等它結束（不要用 & 或 nohup）
-python3 -m kosa 型          # 型層：檢驗條目＋型層題庫（約 15 秒）
+python3 -m kosa 型          # 型層：檢驗條目＋型層題庫（約 30 秒）
+python3 -m kosa 萬字 〔全〕  # 《俱舍萬字》覆蓋：每節幾段有著落、名目中各名的地位（「全」另列各名與尚無著落的段）
 python3 -m kosa 案例        # 只生成案例頁 報告/three-questions.html（本機預覽，約半分鐘）
 ```
 
@@ -91,8 +93,15 @@ python3 -m kosa 案例        # 只生成案例頁 報告/three-questions.html�
 2. 論書的表格寫成 `型/規則.kosa` 的生成條目，一條一頌或一句長行；寫完先寫「計」「列」檢驗，讓頌的數目、頌的列舉由規則推出，對上了再出題。
 3. 題網寫在 `題庫/X.kosa`，第二行 `層 型`；可用腳本生成，答案取自解答。
 4. `python3 -m kosa 型` 跑檢驗與題庫；`kosa.xing.ablation` 求每條規則用在哪些格（消融，約 15 分鐘）。
-5. `python3 -m kosa lean` 生成 `Xing.lean`；新題的答案定理寫在 `kosa/xing_lean.py` 的 `questions()`（照現有的寫法：一個答案集一條定理，昂貴的中間集合先用引理算一次）。
+5. `python3 -m kosa lean` 生成 `Xing.lean` 與四個定理文件；檢驗條目（計、列、計關係、公式）自動成為定理。新的一組題，或寫成檢驗條目，或在 `kosa/xing_lean.py` 加一個定理文件（照 `questions()`、`guo()` 的寫法）。每個變元都給一元類條件（「界層(u)」「品層(y)」），否則 Lean 要掃全部型，CI 會超時（坑「型層 Lean 要跑得快」）。
+6. 題網用 `scripts/` 下的腳本生成，答案寫在腳本裡，取自論書或解答，不取自引擎。
 型層的結論依賴閉世界：沒寫的條目就算不容。所以規則要照論書寫全，拿不準的標「待核」。
+已有的型群：界層、地層的心（十二心、十五部）；隨眠、掉舉、第三勝處；品層（思連同其心品、擇滅：六因、四緣、五果）；世層（三世）。見 `references/格式.md` 第六節。
+
+## 五之三、名目與《萬字》覆蓋
+
+- 《萬字》的列舉都在 `本體/名目.kosa`；一個「名」要變成形式定義，就在 `本體/定義.kosa`（只用本體的門）或 `型/定義.kosa`（用型層的門）寫定義，名目不用改。
+- 《萬字》的命題（門分別、得捨……）入庫時，出處寫「《俱舍萬字》段號」，`python3 -m kosa 萬字` 就會把那一段算作有著落。下一步做哪幾段，看 `萬字 全` 的「尚無著落的段」與 `references/待辦.md`。
 
 ## 六、Lean
 
@@ -111,6 +120,14 @@ python3 -m kosa 案例        # 只生成案例頁 報告/three-questions.html�
 - 案例頁：`kosa/case.py`。一組作者出的題做完，可照它寫一頁（解答原文、讀法、題網、補庫、推導、Lean、判定示例），內容盡量從庫中當場讀出。
 - 提交信息和 PR 描述按當前對話的署名要求結尾。
 - CI 流程：`.github/workflows/kosa.yml`。Lean 或驗證失敗都會標紅，但報告照樣生成。
+
+## 七之二、與作者合作：每輪怎麼做
+
+- 作者一次給一組題（或一段要求），說明要做到甚麼程度。作者多年前研究阿毘達磨，現已生疏，給的提示是粗略的方向，細節要自己查證；作者的答案草稿「不一定全對」，要比照思考，錯了就說明理由（例：第三勝處緣識，草稿漏了第三、四靜慮淨定）。
+- 做題的順序：先不用庫，憑知識寫詳細解答（存成 `案例/…/解答.md`）；再用庫和 Lean 證明，證不出就補庫；最後總結經驗。題目屬《俱舍九題》的，可以讀書核對，但讀書耗上下文，按需取頁。
+- 補進庫的要是可重用的背景（門、型、定義、規則），每補一條問「別的題也會用到它嗎」；頌的數目、論中的句子寫成檢驗，不寫成前提。
+- 交接：一輪的成果、下一輪的起點、作者的新要求，當輪寫進 `references/待辦.md`「下一輪從這裡接著做」；作者希望開新頁面時不必再交代，所以凡是要靠記憶的（資料在哪、作者的偏好、未完的事），都寫進這份 skill 或待辦。
+- 一輪一個分支、一個 PR；同一個 PR 未合併時，接著推到同一個分支，並更新 PR 的標題與描述。作者說「merge」才合併。
 
 ## 八、參考文件
 
