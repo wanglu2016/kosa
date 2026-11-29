@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .kb import Ontology, Module, read_blocks, split_names
-from .lang import KosaSyntaxError, parse_statement, parse_class, free_vars, show
+from .lang import KosaSyntaxError, parse_statement, parse_class, free_vars
 from .evaluate import class_holds_attrs
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -524,3 +524,23 @@ def run_type_bank(path: Path, L: Layer | None = None):
 
 def type_banks():
     return [p for p in sorted((ROOT / "題庫").glob("*.kosa")) if is_type_bank(p)]
+
+
+def ablation(bank: Path, L: Layer | None = None):
+    """逐條拿掉生成條目與型的排除規則，看題網的哪些格、哪些檢驗變了。
+    回傳 {條目: [變了的格或檢驗]}。這是型層的「依」：一格的結論依賴哪些條目。"""
+    L = L or Layer()
+    _, _, base = run_type_bank(bank, L)
+    want = {c.sid: c.value for c in base}
+    chk = {r.sid: ok for r, ok, _ in L.checks()}
+    items = [r.sid for r in L.rules if r.kind == "生成"]
+    for name, gr in L.groups.items():
+        items += [f"{name}：{x}" for x in gr["exclusions"]]
+    out = {}
+    for it in items:
+        L2 = Layer(without=[it])
+        _, _, cells = run_type_bank(bank, L2)
+        changed = [c.sid for c in cells if c.value != want[c.sid]]
+        changed += [r.sid for r, ok, _ in L2.checks() if ok != chk[r.sid]]
+        out[it] = changed
+    return out

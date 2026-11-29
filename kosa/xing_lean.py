@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 from .xing import Layer, NONE, JIE, BU, SHIWU
-from .lang import parse_class, free_vars
+from .lang import parse_class
 
 def g(s):
     return f"«{s}»"
@@ -280,7 +280,7 @@ class XingLean:
         aux.append("")
         # 定理
         th = []
-        V = []      # (名, 期望) 供 Python 自檢
+
 
         def bu_list(items):
             return "[" + ", ".join(f".{g(x.replace('・', ''))}" for x in items) + "]"
@@ -342,6 +342,7 @@ class XingLean:
             th.append("")
         th.append("/-! ## 四、第二題：第三順上分結緣緣識是幾心，各容等無間生幾心？ -/")
         th.append("")
+        self.need_def("第三順上分結")
         th.append("def «第三順上分結列» : List «型» := «掉舉群».filter «第三順上分結»")
         th.append("def «緣識列» : List «型» := «心域».filter (fun x => «第三順上分結列».any (fun z => «所緣» x z))")
         th.append("def «緣緣識列» : List «型» := «心域».filter (fun x => «第三順上分結列».any (fun z => «緣緣» x z))")
