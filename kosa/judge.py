@@ -177,7 +177,9 @@ def run_bank(path: Path):
 
 
 def all_banks():
-    return sorted((ROOT / "題庫").glob("*.kosa"))
+    """命題庫（剎那法層）的題庫。型層的題庫（文件中有「層 型」一行）由 kosa/xing.py 判定。"""
+    from .xing import is_type_bank
+    return [p for p in sorted((ROOT / "題庫").glob("*.kosa")) if not is_type_bank(p)]
 
 
 def judge_text(text):
